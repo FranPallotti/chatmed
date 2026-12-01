@@ -1,0 +1,63 @@
+[project]
+name = "chatmed"
+version = "0.1.0"
+description = "Session-scoped agent over tenant DB + uploaded medical PDFs (no document persistence)"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "openai>=1.40",
+    "azure-identity>=1.17",
+    "duckdb>=1.1",
+    "pypdfium2>=4.30",  # D10: text layer + page rendering (Apache-2.0/BSD-3)
+    "azure-ai-documentintelligence>=1.0.0",  # optional OCR backend (D1, M1 AC5)
+    "psycopg[binary]>=3.2",
+    "aiohttp>=3.9",  # required by azure.identity.aio (async Entra ID auth)
+    "azure-monitor-opentelemetry-exporter>=1.0.0b59",  # App Insights, metadata only (M5a AC5, D16)
+    "opentelemetry-instrumentation-fastapi>=0.66b2",  # request spans; not the distro (D16)
+    "opentelemetry-sdk>=1.45.2",  # providers + in-memory exporters for the tests
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "fpdf2>=2.8",  # writes the synthetic fixture PDFs (scripts/make_fixtures.py)
+    "httpx2>=2.16",  # Starlette TestClient (tests/test_api.py); httpx is deprecated there
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chatmed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-m 'not azure'"
+markers = [
+    "azure: hits real Azure services; opt-in with -m azure",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+files = ["src"]
+ignore_missing_imports = true
+warn_unused_ignores = true
